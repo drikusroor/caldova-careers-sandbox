@@ -3,7 +3,8 @@ import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import RoleCard from '../components/RoleCard.astro';
 import EmptyState from '../components/EmptyState.astro';
-import { sortByNewest } from '../lib/jobs';
+import RoleFilters from '../components/RoleFilters.astro';
+import { getCareersSummary, getDepartments, getLocations, sortByNewest } from '../lib/jobs';
 import type { Job } from '../types/job';
 
 export const prerender = true;
@@ -12,6 +13,11 @@ const entries = await getCollection('jobs');
 const jobs: Job[] = sortByNewest(
     entries.map((entry) => ({ slug: entry.id, ...entry.data })),
 );
+const departments = getDepartments(jobs);
+const locations = getLocations(jobs);
+const { openRoleCount, departmentCount } = getCareersSummary(jobs);
+const openRoleLabel = openRoleCount === 1 ? 'open role' : 'open roles';
+const departmentLabel = departmentCount === 1 ? 'department hiring' : 'departments hiring';
 ---
 
 <Layout title="Caldova Careers — Open roles">
@@ -24,17 +30,86 @@ const jobs: Job[] = sortByNewest(
       </p>
     </section>
 
+    <section aria-label="Careers summary" class="mb-10" data-testid="careers-summary">
+      <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
+        <div class="rounded-lg border border-slate-700 bg-slate-800 p-4">
+          <dt class="text-sm text-slate-400" data-testid="open-roles-label">{openRoleLabel}</dt>
+          <dd class="text-3xl font-bold text-[#2E6CFC]" data-testid="open-roles-count">{openRoleCount}</dd>
+        </div>
+        <div class="rounded-lg border border-slate-700 bg-slate-800 p-4">
+          <dt class="text-sm text-slate-400" data-testid="departments-label">{departmentLabel}</dt>
+          <dd class="text-3xl font-bold text-[#2E6CFC]" data-testid="departments-count">{departmentCount}</dd>
+        </div>
+      </dl>
+    </section>
+
     <h2 class="text-2xl font-medium mb-6 text-slate-100">Open roles</h2>
+
+    <RoleFilters departments={departments} locations={locations} />
 
     {jobs.length === 0 ? (
       <EmptyState text="There are no open roles right now. Check back soon." />
     ) : (
-      <div
-        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-        data-testid="roles-grid"
-      >
-        {jobs.map((job) => <RoleCard job={job} />)}
-      </div>
+      <>
+        <div
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+          data-testid="roles-grid"
+          data-jobs={JSON.stringify(jobs)}
+        >
+          {jobs.map((job) => <RoleCard job={job} />)}
+        </div>
+        <div data-testid="filtered-empty-state" hidden>
+          <EmptyState text="No roles match the selected department and location." />
+        </div>
+      </>
     )}
   </div>
 </Layout>
+
+<script>
+  import { filterJobs, resetJobFilters, type JobFilters } from '../lib/jobs';
+  import type { Job } from '../types/job';
+
+  const departmentFilter = document.querySelector<HTMLSelectElement>('[data-testid="department-filter"]');
+  const locationFilter = document.querySelector<HTMLSelectElement>('[data-testid="location-filter"]');
+  const resetButton = document.querySelector<HTMLButtonElement>('[data-testid="role-filter-reset"]');
+  const rolesGrid = document.querySelector<HTMLElement>('[data-testid="roles-grid"]');
+  const emptyState = document.querySelector<HTMLElement>('[data-testid="filtered-empty-state"]');
+
+  if (departmentFilter && locationFilter && resetButton && rolesGrid && emptyState) {
+    const allJobs = JSON.parse(rolesGrid.dataset.jobs ?? '[]') as Job[];
+
+    const applyFilters = (filters: JobFilters): void => {
+      const matchingSlugs = new Set(
+        filterJobs(allJobs, filters).map((job) => job.slug),
+      );
+      let visibleCount = 0;
+
+      rolesGrid.querySelectorAll<HTMLElement>('[data-testid="role-card"]').forEach((card) => {
+        const shouldShow = matchingSlugs.has(card.dataset.jobId ?? '');
+        card.hidden = !shouldShow;
+        if (shouldShow) {
+          visibleCount += 1;
+        }
+      });
+
+      emptyState.hidden = visibleCount !== 0;
+    };
+
+    const applySelectedFilters = (): void => {
+      applyFilters({
+        department: departmentFilter.value,
+        location: locationFilter.value,
+      });
+    };
+
+    departmentFilter.addEventListener('change', applySelectedFilters);
+    locationFilter.addEventListener('change', applySelectedFilters);
+    resetButton.addEventListener('click', () => {
+      const resetFilters = resetJobFilters();
+      departmentFilter.value = resetFilters.department;
+      locationFilter.value = resetFilters.location;
+      applyFilters(resetFilters);
+    });
+  }
+</script>

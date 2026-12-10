@@ -7,11 +7,54 @@
  */
 import type { Job } from '../types/job';
 
+export interface JobFilters {
+    department: string;
+    location: string;
+}
+
 /** Return jobs sorted by posted date, newest first (does not mutate input). */
 export function sortByNewest(jobs: Job[]): Job[] {
     return [...jobs].sort(
         (a, b) => new Date(b.postedDate).getTime() - new Date(a.postedDate).getTime(),
     );
+}
+
+/** Filter jobs by department and location using AND semantics. */
+export function filterJobs(jobs: Job[], filters: JobFilters): Job[] {
+    return jobs.filter((job) =>
+        (!filters.department || job.department === filters.department)
+        && (!filters.location || job.location === filters.location),
+    );
+}
+
+/** Return sorted, unique department values for filter options. */
+export function getDepartments(jobs: Job[]): string[] {
+    return [...new Set(jobs.map((job) => job.department))]
+        .sort((a, b) => a.localeCompare(b));
+}
+
+/** Return sorted, unique location values for filter options. */
+export function getLocations(jobs: Job[]): string[] {
+    return [...new Set(jobs.map((job) => job.location))]
+        .sort((a, b) => a.localeCompare(b));
+}
+
+export interface CareersSummary {
+    openRoleCount: number;
+    departmentCount: number;
+}
+
+/** Count open roles and distinct (exact-match) departments across all jobs. */
+export function getCareersSummary(jobs: Job[]): CareersSummary {
+    return {
+        openRoleCount: jobs.length,
+        departmentCount: getDepartments(jobs).length,
+    };
+}
+
+/** Return the filter values for the unfiltered state. */
+export function resetJobFilters(): JobFilters {
+    return { department: '', location: '' };
 }
 
 /**

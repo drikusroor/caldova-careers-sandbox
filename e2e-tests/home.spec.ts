@@ -44,6 +44,70 @@ test.describe('Open roles listing', () => {
         });
     }
 
+    test('filters roles by department and location and resets the list', async ({ page }) => {
+        await page.goto('/');
+
+        await page.getByTestId('department-filter').selectOption({ label: 'Technology' });
+        await expect(page.locator('[data-testid="role-card"]:visible')).toHaveCount(2);
+
+        await page.getByTestId('department-filter').selectOption({ label: 'Finance' });
+        await expect(page.locator('[data-testid="role-card"]:visible')).toHaveCount(2);
+
+        await page.getByTestId('location-filter').selectOption({ label: 'Woodinville, WA, USA' });
+        await expect(page.locator('[data-testid="role-card"]:visible')).toHaveCount(1);
+
+        await page.getByTestId('role-filter-reset').click();
+        await expect(page.getByTestId('department-filter')).toHaveValue('');
+        await expect(page.getByTestId('location-filter')).toHaveValue('');
+        await expect(page.getByTestId('role-card')).toHaveCount(expectedRoleCount);
+    });
+
+    test('shows stable careers summary counts while filtering and resetting', async ({ page }) => {
+        await page.goto('/');
+        const roleCount = page.getByTestId('open-roles-count');
+        const departmentCount = page.getByTestId('departments-count');
+        const departments = await page.getByTestId('role-card').evaluateAll((cards) =>
+            cards.map((card) => card.getAttribute('data-department')),
+        );
+        expect(departments).not.toContain(null);
+        const expectedDepartmentCount = new Set(departments).size;
+
+        await expect(roleCount).toBeVisible();
+        await expect(departmentCount).toBeVisible();
+        await expect(roleCount).toHaveText(String(expectedRoleCount));
+        await expect(departmentCount).toHaveText(String(expectedDepartmentCount));
+        await expect(page.getByTestId('open-roles-label')).toHaveText('open roles');
+        await expect(page.getByTestId('departments-label')).toHaveText('departments hiring');
+
+        await page.getByTestId('department-filter').selectOption({ label: 'Technology' });
+        await expect(page.locator('[data-testid="role-card"]:visible')).toHaveCount(2);
+        await expect(roleCount).toHaveText(String(expectedRoleCount));
+        await expect(departmentCount).toHaveText(String(expectedDepartmentCount));
+
+        await page.getByTestId('location-filter').selectOption({ label: 'Woodinville, WA, USA' });
+        await expect(page.locator('[data-testid="role-card"]:visible')).toHaveCount(0);
+        await expect(page.getByTestId('filtered-empty-state')).toBeVisible();
+        await expect(roleCount).toHaveText(String(expectedRoleCount));
+        await expect(departmentCount).toHaveText(String(expectedDepartmentCount));
+
+        await page.getByTestId('role-filter-reset').click();
+        await expect(page.getByTestId('role-card')).toHaveCount(expectedRoleCount);
+        await expect(roleCount).toHaveText(String(expectedRoleCount));
+        await expect(departmentCount).toHaveText(String(expectedDepartmentCount));
+    });
+
+    test('shows a clear empty state for combined filters with no matches', async ({ page }) => {
+        await page.goto('/');
+
+        await page.getByTestId('department-filter').selectOption({ label: 'Technology' });
+        await page.getByTestId('location-filter').selectOption({ label: 'Vancouver, Canada' });
+
+        await expect(page.locator('[data-testid="role-card"]:visible')).toHaveCount(0);
+        await expect(page.getByTestId('filtered-empty-state')).toBeVisible();
+        await expect(page.getByText('No roles match the selected department and location.', { exact: true }))
+            .toBeVisible();
+    });
+
     test('has no automatically detectable accessibility violations', async ({ page }) => {
         await page.goto('/');
         const results = await new AxeBuilder({ page })
