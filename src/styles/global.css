@@ -1,20 +1,121 @@
 @import "tailwindcss";
 
 /*
- * Caldova brand palette. The Tailwind `blue` scale is remapped to Caldova's
- * navy → royal blue range so existing `blue-*` utilities render on-brand.
- * Navy #16234B · Royal #2E6CFC · Ice #F4F7FC
+ * A soft, storybook palette keeps the existing utility classes on-theme.
  */
 @theme {
-    --color-blue-50: #f4f7fc;
-    --color-blue-100: #e6eefd;
-    --color-blue-200: #c8d9fb;
-    --color-blue-300: #9cbbf6;
-    --color-blue-400: #6191f1;
-    --color-blue-500: #4a80fd;
-    --color-blue-600: #2e6cfc;
-    --color-blue-700: #1e54d1;
-    --color-blue-800: #1b3e92;
-    --color-blue-900: #16234b;
-    --color-blue-950: #0e1a38;
+  --color-blue-50: #fff3f9;
+  --color-blue-100: #ffe4f1;
+  --color-blue-200: #ffc9e2;
+  --color-blue-300: #f6a3ca;
+  --color-blue-400: #b83270;
+  --color-blue-500: #d34183;
+  --color-blue-600: #c02d70;
+  --color-blue-700: #a62261;
+  --color-blue-800: #861f54;
+  --color-blue-900: #682044;
+  --color-blue-950: #481a34;
+
+  --color-slate-50: #fffafd;
+  --color-slate-100: #4d2941;
+  --color-slate-200: #5b3850;
+  --color-slate-300: #68485e;
+  --color-slate-400: #765d70;
+  --color-slate-500: #a9829b;
+  --color-slate-600: #d1a9c1;
+  --color-slate-700: #efd2e2;
+  --color-slate-800: #fffafd;
+  --color-slate-900: #fff5fa;
+  --color-slate-950: #fbeaf3;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #fff5fa;
+  background-image:
+    radial-gradient(ellipse at 10% 12%, rgb(255 216 236 / 35%), transparent 34rem),
+    radial-gradient(ellipse at 90% 60%, rgb(255 231 243 / 50%), transparent 38rem);
+  color: #4d2941;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: #f6a3ca;
+  color: #481a34;
+}
+
+.flower-decor {
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  color: #e879ad;
+  opacity: 0.3;
+  font-family: var(--font-display);
+  line-height: 1;
+  text-shadow: 0 4px 18px rgb(200 80 140 / 15%);
+  animation: flower-drift 8s ease-in-out infinite;
+}
+
+.flower-decor--top {
+  top: 18%;
+  right: max(2vw, 1rem);
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.flower-decor--bottom {
+  bottom: 10%;
+  left: max(2vw, 1rem);
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  animation-delay: -3s;
+}
+
+.page-content {
+  animation: page-arrive 650ms ease-out both;
+}
+
+@keyframes flower-drift {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-8deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(8deg);
+  }
+}
+
+@keyframes page-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
