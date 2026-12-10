@@ -72,6 +72,10 @@ Use `.github/skills/quality-checks` for routine linting, type checking, and unit
 
 Make precise changes that preserve the workshop's teaching goals. Keep helpers small and unit-testable, avoid adding application features outside the requested issue, and do not introduce scripts, tools, or data sources that are not already in `package.json`.
 
+## Pull requests
+
+Use `.github/skills/pr-issue-reference` whenever creating or updating a pull request.
+
 ## Commit hygiene
 
 Use conventional commit prefixes when practical and include this trailer in commits:
